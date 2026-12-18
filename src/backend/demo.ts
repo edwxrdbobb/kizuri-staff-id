@@ -16,6 +16,7 @@ const DEFAULT_SETTINGS: Settings = {
   address: "Kizuri International, Freetown, Sierra Leone",
   expiryYears: 2,
   publicUrl: "",
+  design: "classic",
 };
 
 // ---- storage: one JSON document in IndexedDB (memory only if blocked) ----
@@ -270,13 +271,14 @@ export function demoBackend(): Backend {
           return { ...c, staffId: s?.id ?? null, name: s?.name ?? "Unknown card" };
         });
     },
-    getSettings: async () => ({ ...(await load()).settings }),
+    getSettings: async () => ({ ...DEFAULT_SETTINGS, ...(await load()).settings }),
     saveSettings: (next) =>
       mutate((db) => {
         db.settings = {
           address: next.address.trim().slice(0, 200),
           expiryYears: Math.min(10, Math.max(1, Math.round(next.expiryYears))),
           publicUrl: next.publicUrl.trim().replace(/\/+$/, ""),
+          design: next.design,
         };
       }),
     listUsers: async () => [{ id: "demo", role: "admin", username: "demo admin", createdAt: Date.now() }],

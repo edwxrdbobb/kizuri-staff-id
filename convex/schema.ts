@@ -19,6 +19,12 @@ export const vResult = v.union(
   v.literal("replaced"),
   v.literal("unknown"),
 );
+export const vDesign = v.union(
+  v.literal("classic"),
+  v.literal("bold"),
+  v.literal("clean"),
+  v.literal("landscape"),
+);
 
 export default defineSchema({
   // App users (admins and verifiers). Passwords live in the auth components.
@@ -74,5 +80,6 @@ export default defineSchema({
     address: v.string(),
     expiryYears: v.number(),
     publicUrl: v.optional(v.string()),
+    design: v.optional(vDesign), // missing means "classic"
   }).index("by_key", ["key"]),
 });

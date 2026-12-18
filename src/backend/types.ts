@@ -6,6 +6,7 @@ export type Status = "active" | "suspended" | "revoked";
 export type Result = "valid" | "expired" | "suspended" | "revoked" | "replaced" | "unknown";
 export type Role = "admin" | "verifier" | "pending";
 export type Method = "scan" | "link" | "manual";
+export type CardDesign = "classic" | "bold" | "clean" | "landscape";
 
 export interface Staff {
   id: string;
@@ -86,6 +87,7 @@ export interface Settings {
   address: string;
   expiryYears: number;
   publicUrl: string;
+  design: CardDesign;
 }
 
 export interface Me {

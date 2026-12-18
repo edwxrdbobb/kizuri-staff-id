@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { go, useApp, useData } from "../app";
 import { errorText } from "../backend/types";
-import { CardBack, CardFront, Chip, ErrorNote, Icon, Loading } from "../components/ui";
+import { Chip, ErrorNote, Icon, IdCard, Loading } from "../components/ui";
 import { daysUntil, fmtDate, fmtTime } from "../lib/dates";
 import { canvasToPng, drawBack, drawFront, saveFile } from "../lib/exportCard";
 import { verifyLink } from "../lib/qr";
@@ -26,6 +26,7 @@ export function StaffDetail({ id }: { id: string }) {
   );
   const address = settings.data?.address ?? "";
   const publicUrl = settings.data?.publicUrl ?? "";
+  const design = settings.data?.design ?? "classic";
 
   async function run(label: string, fn: () => Promise<unknown>, done: string) {
     setBusy(label);
@@ -42,7 +43,7 @@ export function StaffDetail({ id }: { id: string }) {
   async function download(side: "front" | "back") {
     if (!s) return;
     await run(side, async () => {
-      const canvas = side === "front" ? await drawFront(s) : await drawBack(s, address, publicUrl);
+      const canvas = side === "front" ? await drawFront(s, design) : await drawBack(s, address, publicUrl, design);
       const r = await saveFile(await canvasToPng(canvas), `${fileSafe(s.name)}-${s.staffNo}-${side}.png`);
       if (r === "declined") throw new Error("Download cancelled");
     }, `${side === "front" ? "Front" : "Back"} of card downloaded`);
@@ -73,13 +74,15 @@ export function StaffDetail({ id }: { id: string }) {
             <button className="btn ghost" onClick={() => show(0)}>Front</button>
             <button className="btn ghost" onClick={() => show(1)}>Back (QR)</button>
           </div>
-          <div className="cards" ref={cards}>
-            <div><CardFront s={s} /></div>
-            <div><CardBack s={s} address={address} publicUrl={publicUrl} /></div>
-          </div>
+          {settings.data ? (
+            <div className={`cards${design === "landscape" ? " wide" : ""}`} ref={cards}>
+              <div><IdCard s={s} side="front" design={design} /></div>
+              <div><IdCard s={s} side="back" design={design} address={address} publicUrl={publicUrl} /></div>
+            </div>
+          ) : <Loading />}
           <div className="row">
-            <button className="btn alt" disabled={!!busy} onClick={() => download("front")}><Icon name="download" />{busy === "front" ? "Preparing…" : "Front PNG"}</button>
-            <button className="btn alt" disabled={!!busy} onClick={() => download("back")}><Icon name="download" />{busy === "back" ? "Preparing…" : "Back PNG"}</button>
+            <button className="btn alt" disabled={!!busy || !settings.data} onClick={() => download("front")}><Icon name="download" />{busy === "front" ? "Preparing…" : "Front PNG"}</button>
+            <button className="btn alt" disabled={!!busy || !settings.data} onClick={() => download("back")}><Icon name="download" />{busy === "back" ? "Preparing…" : "Back PNG"}</button>
           </div>
         </section>
 

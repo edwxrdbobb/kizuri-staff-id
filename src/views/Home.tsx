@@ -1,5 +1,5 @@
 import { useApp, useData } from "../app";
-import { Avatar, CardFront, Chip, Icon, Loading, ErrorNote } from "../components/ui";
+import { Avatar, Chip, IdCard, Icon, Loading, ErrorNote } from "../components/ui";
 import { daysUntil, fmtDate, fmtTime } from "../lib/dates";
 
 export function Home() {
@@ -7,6 +7,7 @@ export function Home() {
   const stats = useData(() => backend.stats(), []);
   const staff = useData(() => backend.listStaff(), []);
   const checks = useData(() => backend.recentChecks(8), []);
+  const design = useData(() => backend.getSettings(), []).data?.design;
   const isAdmin = me.role === "admin";
 
   const sample = staff.data?.find((s) => s.result === "valid") ?? staff.data?.[0];
@@ -26,7 +27,11 @@ export function Home() {
             <a className="btn alt" href="#/verify"><Icon name="scan" />Verify a card</a>
           </div>
         </div>
-        {sample && <a className="mini" href={`#/staff/${sample.id}`} aria-label={`Open ${sample.name}`}><CardFront s={sample} /></a>}
+        {sample && design && (
+          <a className={`mini${design === "landscape" ? " wide" : ""}`} href={`#/staff/${sample.id}`} aria-label={`Open ${sample.name}`}>
+            <IdCard s={sample} side="front" design={design} />
+          </a>
+        )}
       </section>
 
       {stats.error && <ErrorNote text={stats.error} />}

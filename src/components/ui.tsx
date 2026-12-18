@@ -1,9 +1,7 @@
-import type { ReactNode } from "react";
-import type { Result, Staff } from "../backend/types";
-import { fmtDate } from "../lib/dates";
-import { qrMatrix, qrPath, verifyLink } from "../lib/qr";
+import { useEffect, useRef, type ReactNode } from "react";
+import type { CardDesign, Result, Staff } from "../backend/types";
 import { initials } from "../lib/text";
-import { STAMP } from "../lib/exportCard";
+import { cardSize, drawBack, drawFront } from "../lib/exportCard";
 
 // ---------- icons (stroke, inherit colour) ----------
 const P: Record<string, ReactNode> = {
@@ -48,18 +46,6 @@ export function Mark({ size = 26 }: { size?: number }) {
   );
 }
 
-function CardLogo() {
-  return (
-    <div className="logo">
-      <Mark />
-      <div>
-        <span className="w1">KIZURI</span>
-        <span className="w2">INTERNATIONAL</span>
-      </div>
-    </div>
-  );
-}
-
 // ---------- people ----------
 export function Avatar({ name, url, size = 48, square }: { name: string; url: string | null; size?: number; square?: boolean }) {
   const style = { width: size, height: size, fontSize: size * 0.36, borderRadius: square ? size * 0.16 : "50%" };
@@ -83,52 +69,28 @@ export function Chip({ result, expiringSoon }: { result: Result; expiringSoon?: 
   return <span className={`chip ${cls}`}>{RESULT_LABEL[result]}</span>;
 }
 
-// ---------- the ID card (sizes in container units, mirrored by lib/exportCard.ts) ----------
-export function CardFront({ s }: { s: Staff }) {
-  return (
-    <div className="idcard" role="img" aria-label={`ID card front: ${s.name}, ${s.title}, ${s.staffNo}`}>
-      <CardLogo />
-      <div className="band" />
-      <div className="tri" />
-      <div className="ph">
-        {s.photoUrl ? <img src={s.photoUrl} alt="" /> : <div className="ini">{initials(s.name)}</div>}
-      </div>
-      <div className="nm">
-        <b>{s.name}</b>
-        <span className="t">{s.title}</span>
-        <span className="d">{s.dept}</span>
-      </div>
-      <div className="info">
-        <div><i>Staff ID</i><em>{s.staffNo}</em></div>
-        <div><i>Expires</i><em>{fmtDate(s.expires)}</em></div>
-      </div>
-      <div className="foot">Staff identity card</div>
-      {STAMP[s.result] && <div className="stamp">{STAMP[s.result]}</div>}
-    </div>
-  );
-}
-
-export function CardBack({ s, address, publicUrl }: { s: Staff; address: string; publicUrl: string }) {
-  const m = qrMatrix(verifyLink(s.token, publicUrl));
-  return (
-    <div className="idcard backside" role="img" aria-label={`ID card back: QR code to verify ${s.name}`}>
-      <CardLogo />
-      <div className="qr">
-        <svg viewBox={`0 0 ${m.size} ${m.size}`} shapeRendering="crispEdges">
-          <path d={qrPath(m)} fill="#3B1647" />
-        </svg>
-      </div>
-      <div className="qrbadge"><Mark /></div>
-      <div className="scanlbl">Scan to verify</div>
-      <div className="scanno">{s.staffNo} · card {s.version}</div>
-      <div className="info">
-        <div><i>Issued</i><em>{fmtDate(s.issued)}</em></div>
-        <div><i>Expires</i><em>{fmtDate(s.expires)}</em></div>
-      </div>
-      <div className="ret">This card is the property of Kizuri International. If found, please return it to: {address}.</div>
-      <div className="foot">Staff identity card</div>
-    </div>
-  );
+// ---------- the ID card (drawn by lib/exportCard.ts, the same drawing as the PNG download) ----------
+export function IdCard({ s, side, design, address = "", publicUrl = "" }: {
+  s: Staff; side: "front" | "back"; design: CardDesign; address?: string; publicUrl?: string;
+}) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  const { w, h } = cardSize(design);
+  const key = JSON.stringify(s);
+  useEffect(() => {
+    let live = true;
+    (side === "front" ? drawFront(s, design) : drawBack(s, address, publicUrl, design)).then((src) => {
+      const ctx = live && ref.current?.getContext("2d");
+      if (!ctx) return;
+      ctx.clearRect(0, 0, w, h);
+      ctx.drawImage(src, 0, 0);
+    });
+    return () => { live = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key, side, design, address, publicUrl]);
+  const label = side === "front"
+    ? `ID card front: ${s.name}, ${s.title}, ${s.staffNo}`
+    : `ID card back: QR code to verify ${s.name}`;
+  return <canvas ref={ref} className={`idcard${w > h ? " wide" : ""}`} width={w} height={h} role="img" aria-label={label} />;
 }
 
 export function Loading({ text = "Loading…" }: { text?: string }) {

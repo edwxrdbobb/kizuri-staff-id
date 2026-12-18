@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
-import { go, useApp } from "../app";
+import { go, useApp, useData } from "../app";
 import { errorText, type PhotoChange, type StaffInput } from "../backend/types";
-import { Avatar, CardFront, ErrorNote, Icon, Loading } from "../components/ui";
+import { Avatar, ErrorNote, IdCard, Icon, Loading } from "../components/ui";
 import { squarePhoto } from "../lib/photo";
 import { addYears, today } from "../lib/dates";
 
@@ -16,6 +16,7 @@ export function StaffForm({ id }: { id?: string }) {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [notFound, setNotFound] = useState(false);
+  const design = useData(() => backend.getSettings(), []).data?.design;
 
   useEffect(() => {
     let live = true;
@@ -137,7 +138,7 @@ export function StaffForm({ id }: { id?: string }) {
         </form>
         <aside className="preview-col">
           <p className="muted small">Live preview</p>
-          <div style={{ maxWidth: 300 }}><CardFront s={live} /></div>
+          {design && <div style={{ maxWidth: design === "landscape" ? 440 : 300 }}><IdCard s={live} side="front" design={design} /></div>}
         </aside>
       </div>
     </>

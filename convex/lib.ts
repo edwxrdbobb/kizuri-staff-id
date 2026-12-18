@@ -74,4 +74,5 @@ export const DEFAULT_SETTINGS = {
   address: "Kizuri International, Freetown, Sierra Leone",
   expiryYears: 2,
   publicUrl: "",
+  design: "classic" as const,
 };
