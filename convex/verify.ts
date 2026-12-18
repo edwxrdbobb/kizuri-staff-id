@@ -1,12 +1,12 @@
 import { v } from "convex/values";
 import { mutation, query } from "./_generated/server";
-import { cardResult, currentUser, photoUrl, requireRole, type Result } from "./lib";
+import { cardResult, currentUser, photoUrl, requireAdmin, type Result } from "./lib";
 
 const TOKEN = /^[0-9a-f]{32}$/;
 
 /**
  * Check a card's QR token. Anyone can call this (the QR code may be scanned
- * with any phone camera); people signed in as admin or verifier see more.
+ * with any phone camera); people who are signed in see more.
  * Every check is logged.
  */
 export const check = mutation({
@@ -16,7 +16,7 @@ export const check = mutation({
   },
   handler: async (ctx, { token, method }) => {
     const user = await currentUser(ctx);
-    const insider = user !== null && (user.role === "admin" || user.role === "verifier");
+    const insider = user !== null;
     const t = token.trim().toLowerCase();
 
     let result: Result = "unknown";
@@ -50,7 +50,7 @@ export const check = mutation({
         title: staff.title,
         dept: staff.dept,
         photoUrl: await photoUrl(ctx, staff.photoId),
-        // Only for signed-in admins and verifiers:
+        // Only for people who are signed in:
         ...(insider
           ? {
               id: staff._id,
@@ -68,7 +68,7 @@ export const check = mutation({
 export const recent = query({
   args: { limit: v.optional(v.number()) },
   handler: async (ctx, { limit }) => {
-    await requireRole(ctx, ["admin", "verifier"]);
+    await requireAdmin(ctx);
     const rows = await ctx.db.query("verifications").order("desc").take(Math.min(limit ?? 10, 100));
     return await Promise.all(
       rows.map(async (r) => {

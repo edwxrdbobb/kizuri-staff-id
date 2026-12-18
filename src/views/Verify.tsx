@@ -238,7 +238,7 @@ export function Check({ token }: { token: string }) {
     <>
       <h1 className="center">ID card check</h1>
       <ResultView r={r}>
-        {me.role !== "pending" && <a className="btn" href="#/verify"><Icon name="scan" />Scan another card</a>}
+        {me.signedIn && <a className="btn" href="#/verify"><Icon name="scan" />Scan another card</a>}
       </ResultView>
     </>
   );

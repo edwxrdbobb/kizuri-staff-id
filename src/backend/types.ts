@@ -4,7 +4,6 @@
 
 export type Status = "active" | "suspended" | "revoked";
 export type Result = "valid" | "expired" | "suspended" | "revoked" | "replaced" | "unknown";
-export type Role = "admin" | "verifier" | "pending";
 export type Method = "scan" | "link" | "manual";
 export type CardDesign = "classic" | "bold" | "clean" | "landscape";
 
@@ -61,7 +60,7 @@ export interface VerifyResult {
     title: string;
     dept: string;
     photoUrl: string | null;
-    // only for signed-in admins and verifiers
+    // only for people who are signed in
     id?: string;
     staffNo?: string;
     issued?: string;
@@ -90,17 +89,11 @@ export interface Settings {
   design: CardDesign;
 }
 
+/** Who is using the app. Everyone who signs in is an admin (one shared login). */
 export interface Me {
   id: string;
-  role: Role;
-  username: string;
-}
-
-export interface UserRow {
-  id: string;
-  role: Role;
-  username: string;
-  createdAt: number;
+  /** false for a visitor checking a card without signing in */
+  signedIn: boolean;
 }
 
 export interface Backend {
@@ -119,8 +112,6 @@ export interface Backend {
   recentChecks(limit: number): Promise<RecentCheck[]>;
   getSettings(): Promise<Settings>;
   saveSettings(s: Settings): Promise<void>;
-  listUsers(): Promise<UserRow[]>;
-  setRole(id: string, role: Role): Promise<void>;
   /** Called after every change so open screens reload. */
   subscribe(fn: () => void): () => void;
 }

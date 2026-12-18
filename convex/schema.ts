@@ -1,11 +1,6 @@
 import { defineSchema, defineTable } from "convex/server";
 import { v } from "convex/values";
 
-export const vRole = v.union(
-  v.literal("admin"),
-  v.literal("verifier"),
-  v.literal("pending"),
-);
 export const vStatus = v.union(
   v.literal("active"),
   v.literal("suspended"),
@@ -27,11 +22,18 @@ export const vDesign = v.union(
 );
 
 export default defineSchema({
-  // App users (admins and verifiers). Passwords live in the auth components.
+  // The one shared admin user every sign-in maps to (created on first sign-in).
+  // The password is the ADMIN_PASSWORD env var; nothing about it is stored here.
   users: defineTable({
-    role: vRole,
-    username: v.optional(v.string()),
+    role: v.literal("admin"),
   }),
+
+  // Failed sign-in attempts in the current window (one row, key "admin").
+  signInThrottle: defineTable({
+    key: v.literal("admin"),
+    windowStart: v.number(),
+    failures: v.number(),
+  }).index("by_key", ["key"]),
 
   staff: defineTable({
     staffNo: v.string(), // e.g. KZ-2026-0001

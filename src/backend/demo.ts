@@ -1,6 +1,6 @@
 // Browser-only backend for the demo: same rules as convex/*.ts, data in IndexedDB.
 import type {
-  Backend, Method, RecentCheck, Result, Role, Settings, Staff, StaffDetail, StaffInput, Status,
+  Backend, Method, RecentCheck, Result, Settings, Staff, StaffDetail, StaffInput, Status,
 } from "./types";
 import { addDays, addYears, today } from "../lib/dates";
 
@@ -168,7 +168,7 @@ export function demoBackend(): Backend {
 
   return {
     mode: "demo",
-    me: async () => ({ id: "demo", role: "admin" as Role, username: "demo admin" }),
+    me: async () => ({ id: "demo", signedIn: true }),
     listStaff: async () => (await load()).staff.map(view).sort((a, b) => a.name.localeCompare(b.name)),
     async getStaff(id) {
       const db = await load();
@@ -281,8 +281,6 @@ export function demoBackend(): Backend {
           design: next.design,
         };
       }),
-    listUsers: async () => [{ id: "demo", role: "admin", username: "demo admin", createdAt: Date.now() }],
-    setRole: async () => fail("Accounts and roles work once the app is connected to Convex."),
     subscribe(fn) {
       listeners.add(fn);
       return () => listeners.delete(fn);

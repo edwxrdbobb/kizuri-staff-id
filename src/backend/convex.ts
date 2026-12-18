@@ -45,7 +45,10 @@ export function convexBackend(client: ConvexReactClient): Backend {
 
   return {
     mode: "convex",
-    me: () => client.query(api.users.me, {}),
+    me: async () => {
+      const me = await client.query(api.users.me, {});
+      return me && { id: me.id, signedIn: true };
+    },
     listStaff: () => client.query(api.staff.list, {}),
     getStaff: (id) => client.query(api.staff.get, { id: id as Id<"staff"> }),
     stats: () => client.query(api.staff.stats, {}),
@@ -71,9 +74,6 @@ export function convexBackend(client: ConvexReactClient): Backend {
 
     getSettings: () => client.query(api.settings.get, {}),
     saveSettings: (s) => done(client.mutation(api.settings.update, s)),
-
-    listUsers: () => client.query(api.users.list, {}),
-    setRole: (id, role) => done(client.mutation(api.users.setRole, { id: id as Id<"users">, role })),
 
     subscribe(fn) {
       listeners.add(fn);

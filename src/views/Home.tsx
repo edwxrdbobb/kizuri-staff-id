@@ -3,12 +3,11 @@ import { Avatar, Chip, IdCard, Icon, Loading, ErrorNote } from "../components/ui
 import { daysUntil, fmtDate, fmtTime } from "../lib/dates";
 
 export function Home() {
-  const { backend, me } = useApp();
+  const { backend } = useApp();
   const stats = useData(() => backend.stats(), []);
   const staff = useData(() => backend.listStaff(), []);
   const checks = useData(() => backend.recentChecks(8), []);
   const design = useData(() => backend.getSettings(), []).data?.design;
-  const isAdmin = me.role === "admin";
 
   const sample = staff.data?.find((s) => s.result === "valid") ?? staff.data?.[0];
   const expiring = (staff.data ?? [])
@@ -23,7 +22,7 @@ export function Home() {
           <h1>Staff ID cards</h1>
           <p>Create a virtual ID card for every Kizuri staff member, and check any card in seconds by scanning its QR code.</p>
           <div className="row">
-            {isAdmin && <a className="btn" href="#/staff/new"><Icon name="plus" />Add staff</a>}
+            <a className="btn" href="#/staff/new"><Icon name="plus" />Add staff</a>
             <a className="btn alt" href="#/verify"><Icon name="scan" />Verify a card</a>
           </div>
         </div>

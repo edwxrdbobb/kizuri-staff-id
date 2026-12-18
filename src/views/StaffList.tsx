@@ -21,7 +21,7 @@ function matches(s: Staff, f: StaffFilter) {
 }
 
 export function StaffList({ filter }: { filter: StaffFilter }) {
-  const { backend, me } = useApp();
+  const { backend } = useApp();
   const { data, error, loading } = useData(() => backend.listStaff(), []);
   const [q, setQ] = useState("");
   const [dept, setDept] = useState("");
@@ -37,7 +37,7 @@ export function StaffList({ filter }: { filter: StaffFilter }) {
     <>
       <div className="spread">
         <h1>Staff</h1>
-        {me.role === "admin" && <a className="btn" href="#/staff/new"><Icon name="plus" />Add staff</a>}
+        <a className="btn" href="#/staff/new"><Icon name="plus" />Add staff</a>
       </div>
       <div className="tools">
         <input id="staff-search" type="search" placeholder="Search name, staff ID, title or email" aria-label="Search staff"
@@ -72,7 +72,7 @@ export function StaffList({ filter }: { filter: StaffFilter }) {
           ) : (
             <div className="panel empty-state">
               <p>{data?.length ? "No staff match these filters." : "No staff yet."}</p>
-              {!data?.length && me.role === "admin" && <a className="btn" href="#/staff/new"><Icon name="plus" />Add the first staff member</a>}
+              {!data?.length && <a className="btn" href="#/staff/new"><Icon name="plus" />Add the first staff member</a>}
             </div>
           )}
         </>

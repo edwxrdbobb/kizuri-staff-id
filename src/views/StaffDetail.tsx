@@ -8,12 +8,11 @@ import { verifyLink } from "../lib/qr";
 import { fileSafe } from "../lib/text";
 
 export function StaffDetail({ id }: { id: string }) {
-  const { backend, me, toast, confirm } = useApp();
+  const { backend, toast, confirm } = useApp();
   const staff = useData(() => backend.getStaff(id), [id]);
   const settings = useData(() => backend.getSettings(), []);
   const [busy, setBusy] = useState("");
   const cards = useRef<HTMLDivElement>(null);
-  const isAdmin = me.role === "admin";
 
   if (staff.loading && !staff.data) return <Loading />;
   if (staff.error) return <ErrorNote text={staff.error} />;
@@ -109,38 +108,36 @@ export function StaffDetail({ id }: { id: string }) {
             </button>
           </div>
 
-          {isAdmin && (
-            <div className="actions">
-              <a className="btn" href={`#/staff/${s.id}/edit`}><Icon name="edit" />Edit</a>
+          <div className="actions">
+            <a className="btn" href={`#/staff/${s.id}/edit`}><Icon name="edit" />Edit</a>
+            <button className="btn ghost" disabled={!!busy} onClick={async () => {
+              const reason = await confirm({ title: "Reissue this card?", message: "Use this when a card is lost or damaged. A new QR code is made, the dates restart, and the old card will show as replaced.", ok: "Reissue card", reason: true });
+              if (reason !== null) run("reissue", () => backend.reissue(s.id, reason), "New card issued — download and share it");
+            }}><Icon name="refresh" />Reissue card</button>
+            {s.status === "active" ? (
               <button className="btn ghost" disabled={!!busy} onClick={async () => {
-                const reason = await confirm({ title: "Reissue this card?", message: "Use this when a card is lost or damaged. A new QR code is made, the dates restart, and the old card will show as replaced.", ok: "Reissue card", reason: true });
-                if (reason !== null) run("reissue", () => backend.reissue(s.id, reason), "New card issued — download and share it");
-              }}><Icon name="refresh" />Reissue card</button>
-              {s.status === "active" ? (
-                <button className="btn ghost" disabled={!!busy} onClick={async () => {
-                  const reason = await confirm({ title: `Suspend ${s.name}'s card?`, message: "Scans will show NOT VALID until you reactivate it.", ok: "Suspend", reason: true });
-                  if (reason !== null) run("suspend", () => backend.setStatus(s.id, "suspended", reason), "Card suspended");
-                }}><Icon name="pause" />Suspend</button>
-              ) : (
-                <button className="btn ghost" disabled={!!busy} onClick={() => run("activate", () => backend.setStatus(s.id, "active"), "Card reactivated")}>
-                  <Icon name="play" />Reactivate
-                </button>
-              )}
-              {s.status !== "revoked" && (
-                <button className="btn danger" disabled={!!busy} onClick={async () => {
-                  const reason = await confirm({ title: `Revoke ${s.name}'s card?`, message: "For staff who have left. Scans will show NOT VALID. You can reactivate it later if needed.", ok: "Revoke card", danger: true, reason: true });
-                  if (reason !== null) run("revoke", () => backend.setStatus(s.id, "revoked", reason), "Card revoked");
-                }}><Icon name="ban" />Revoke</button>
-              )}
+                const reason = await confirm({ title: `Suspend ${s.name}'s card?`, message: "Scans will show NOT VALID until you reactivate it.", ok: "Suspend", reason: true });
+                if (reason !== null) run("suspend", () => backend.setStatus(s.id, "suspended", reason), "Card suspended");
+              }}><Icon name="pause" />Suspend</button>
+            ) : (
+              <button className="btn ghost" disabled={!!busy} onClick={() => run("activate", () => backend.setStatus(s.id, "active"), "Card reactivated")}>
+                <Icon name="play" />Reactivate
+              </button>
+            )}
+            {s.status !== "revoked" && (
               <button className="btn danger" disabled={!!busy} onClick={async () => {
-                const ok = await confirm({ title: `Delete ${s.name}?`, message: "This permanently removes the record and photo. Their card will show as not recognised. To keep a record, revoke the card instead.", ok: "Delete", danger: true });
-                if (ok !== null) {
-                  await run("delete", () => backend.removeStaff(s.id), "Staff record deleted");
-                  go("staff");
-                }
-              }}><Icon name="trash" />Delete</button>
-            </div>
-          )}
+                const reason = await confirm({ title: `Revoke ${s.name}'s card?`, message: "For staff who have left. Scans will show NOT VALID. You can reactivate it later if needed.", ok: "Revoke card", danger: true, reason: true });
+                if (reason !== null) run("revoke", () => backend.setStatus(s.id, "revoked", reason), "Card revoked");
+              }}><Icon name="ban" />Revoke</button>
+            )}
+            <button className="btn danger" disabled={!!busy} onClick={async () => {
+              const ok = await confirm({ title: `Delete ${s.name}?`, message: "This permanently removes the record and photo. Their card will show as not recognised. To keep a record, revoke the card instead.", ok: "Delete", danger: true });
+              if (ok !== null) {
+                await run("delete", () => backend.removeStaff(s.id), "Staff record deleted");
+                go("staff");
+              }
+            }}><Icon name="trash" />Delete</button>
+          </div>
         </section>
       </div>
 

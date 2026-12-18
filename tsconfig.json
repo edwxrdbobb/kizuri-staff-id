@@ -6,6 +6,8 @@
     "module": "ESNext",
     "skipLibCheck": true,
     "moduleResolution": "Bundler",
+    // Needed to typecheck convex/auth.ts (imported via convex/_generated/api); see convex/tsconfig.json.
+    "customConditions": ["convex-auth-internal-types"],
     "allowImportingTsExtensions": true,
     "isolatedModules": true,
     "moduleDetection": "force",

@@ -1,68 +1,45 @@
 import { useState } from "react";
-import { useSignInWithUsernamePassword, useSignUpWithUsernamePassword } from "@convex-dev/auth/methods/username-password/react";
+import { useMutation } from "convex/react";
+import { useAuthActions } from "@convex-dev/auth/react";
 import { api } from "../../convex/_generated/api";
+import { errorText } from "../backend/types";
+import { ErrorNote } from "../components/ui";
 
-const MESSAGES: Record<string, string> = {
-  USER_NOT_FOUND: "No account with that username.",
-  INVALID_CREDENTIALS: "That password isn't right.",
-  RATE_LIMITED: "Too many attempts. Wait a minute and try again.",
-  USERNAME_TAKEN: "That username is already taken.",
-  USERNAME_TOO_SHORT: "Choose a username.",
-  USERNAME_TOO_LONG: "That username is too long.",
-  USERNAME_HAS_SURROUNDING_WHITESPACE: "Remove the spaces at the start or end of the username.",
-  USERNAME_HAS_INVALID_CHARACTERS: "Use letters, numbers, dots, dashes or underscores in the username.",
-  PASSWORD_TOO_SHORT: "Use a password of at least 10 characters.",
-  PASSWORD_TOO_LONG: "That password is too long.",
-  PASSWORD_HAS_SURROUNDING_WHITESPACE: "Remove the spaces at the start or end of the password.",
-  PASSWORD_TOO_COMMON: "That password is too common. Choose a less obvious one.",
-  OTHER_ERROR: "Something went wrong. Check your connection and try again.",
-};
-
+/** One shared admin password (the ADMIN_PASSWORD env var on the Convex deployment). */
 export function SignIn() {
-  const { signIn, pending: p1 } = useSignInWithUsernamePassword(api.auth);
-  const { signUp, pending: p2 } = useSignUpWithUsernamePassword(api.auth);
-  const [mode, setMode] = useState<"in" | "up">("in");
-  const [username, setUsername] = useState("");
+  const signInWithPassword = useMutation(api.auth.signInWithPassword);
+  const { setSession } = useAuthActions();
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
-  const pending = p1 || p2;
+  const [pending, setPending] = useState(false);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setError("");
-    const creds = { username: username.trim(), password };
-    const r = mode === "in" ? await signIn(creds) : await signUp(creds);
-    if (r.status !== "complete") {
-      const code = (r as { userError?: { error?: string } }).userError?.error ?? "OTHER_ERROR";
-      setError(MESSAGES[code] ?? MESSAGES.OTHER_ERROR);
+    setPending(true);
+    try {
+      const r = await signInWithPassword({ password });
+      if (r.status === "complete") await setSession(r.tokens);
+      else setError(r.message);
+    } catch (x) {
+      setError(errorText(x));
     }
+    setPending(false);
   }
 
   return (
     <section className="panel narrow">
-      <h1>{mode === "in" ? "Sign in" : "Create an account"}</h1>
-      <p className="muted">
-        {mode === "in"
-          ? "For Kizuri admins and verifiers. To check a card, just scan its QR code — no account needed."
-          : "The first account becomes the admin. Later accounts wait until an admin approves them."}
-      </p>
+      <h1>Sign in</h1>
+      <p className="muted">For Kizuri admins. To check a card, just scan its QR code — no sign-in needed.</p>
       <form onSubmit={submit} className="form" style={{ gridTemplateColumns: "minmax(0,1fr)" }}>
-        <label className="field"><span>Username</span>
-          <input id="username" name="username" value={username} onChange={(e) => setUsername(e.target.value)}
-            autoComplete="username" autoCapitalize="none" required disabled={pending} /></label>
+        {/* A hidden username lets password managers save and fill this password. */}
+        <input type="text" name="username" autoComplete="username" value="Kizuri admin" readOnly hidden />
         <label className="field"><span>Password</span>
           <input id="password" name="password" type="password" value={password} onChange={(e) => setPassword(e.target.value)}
-            autoComplete={mode === "in" ? "current-password" : "new-password"} required disabled={pending} />
-          {mode === "up" && <small>At least 10 characters.</small>}</label>
-        {error && <p className="errbox" role="alert">{error}</p>}
-        <button className="btn" disabled={pending}>{pending ? "Please wait…" : mode === "in" ? "Sign in" : "Create account"}</button>
+            autoComplete="current-password" required autoFocus disabled={pending} /></label>
+        {error && <ErrorNote text={error} />}
+        <button className="btn" disabled={pending}>{pending ? "Please wait…" : "Sign in"}</button>
       </form>
-      <p style={{ marginTop: 16 }}>
-        {mode === "in" ? "New here? " : "Already have an account? "}
-        <button className="linkbtn" onClick={() => { setMode(mode === "in" ? "up" : "in"); setError(""); }}>
-          {mode === "in" ? "Create an account" : "Sign in"}
-        </button>
-      </p>
     </section>
   );
 }

@@ -1,12 +1,12 @@
 import { v } from "convex/values";
 import { mutation, query } from "./_generated/server";
 import { vDesign } from "./schema";
-import { audit, DEFAULT_SETTINGS, getSettingsDoc, requireRole } from "./lib";
+import { audit, DEFAULT_SETTINGS, getSettingsDoc, requireAdmin } from "./lib";
 
 export const get = query({
   args: {},
   handler: async (ctx) => {
-    await requireRole(ctx, ["admin", "verifier"]);
+    await requireAdmin(ctx);
     const doc = await getSettingsDoc(ctx);
     return {
       address: doc?.address ?? DEFAULT_SETTINGS.address,
@@ -25,7 +25,7 @@ export const update = mutation({
     design: vDesign,
   },
   handler: async (ctx, args) => {
-    const me = await requireRole(ctx, ["admin"]);
+    const me = await requireAdmin(ctx);
     const expiryYears = Math.min(10, Math.max(1, Math.round(args.expiryYears)));
     const value = {
       address: args.address.trim().slice(0, 200),

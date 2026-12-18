@@ -8,7 +8,7 @@ export function start(el: HTMLElement) {
   const backend = demoBackend();
   createRoot(el).render(
     <StrictMode>
-      <AppProvider backend={backend} me={{ id: "demo", role: "admin", username: "demo admin" }}>
+      <AppProvider backend={backend} me={{ id: "demo", signedIn: true }}>
         <Root />
       </AppProvider>
     </StrictMode>,

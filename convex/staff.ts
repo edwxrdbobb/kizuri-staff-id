@@ -10,9 +10,8 @@ import {
   getSettingsDoc,
   newToken,
   photoUrl,
-  requireRole,
+  requireAdmin,
   today,
-  type Role,
 } from "./lib";
 import type { QueryCtx } from "./_generated/server";
 
@@ -100,12 +99,10 @@ async function assertStaffNoFree(ctx: MutationCtx, staffNo: string, except?: Id<
   if (clash && clash._id !== except) throw new ConvexError(`Staff ID ${staffNo} is already used.`);
 }
 
-const READERS: Role[] = ["admin", "verifier"];
-
 export const list = query({
   args: {},
   handler: async (ctx) => {
-    await requireRole(ctx, READERS);
+    await requireAdmin(ctx);
     const all = await ctx.db.query("staff").collect();
     const rows = await Promise.all(all.map((s) => view(ctx, s)));
     return rows.sort((a, b) => a.name.localeCompare(b.name));
@@ -115,7 +112,7 @@ export const list = query({
 export const get = query({
   args: { id: v.id("staff") },
   handler: async (ctx, { id }) => {
-    await requireRole(ctx, READERS);
+    await requireAdmin(ctx);
     const s = await ctx.db.get("staff", id);
     if (!s) return null;
     const checks = await ctx.db
@@ -133,7 +130,7 @@ export const get = query({
 export const stats = query({
   args: {},
   handler: async (ctx) => {
-    await requireRole(ctx, READERS);
+    await requireAdmin(ctx);
     const all = await ctx.db.query("staff").collect();
     const soon = addDays(today(), 30);
     let valid = 0, expiring = 0, blocked = 0, expired = 0;
@@ -158,7 +155,7 @@ function addDays(date: string, days: number) {
 export const generateUploadUrl = mutation({
   args: {},
   handler: async (ctx) => {
-    await requireRole(ctx, ["admin"]);
+    await requireAdmin(ctx);
     return await ctx.storage.generateUploadUrl();
   },
 });
@@ -166,7 +163,7 @@ export const generateUploadUrl = mutation({
 export const defaults = query({
   args: {},
   handler: async (ctx) => {
-    await requireRole(ctx, ["admin"]);
+    await requireAdmin(ctx);
     const settings = await getSettingsDoc(ctx);
     const issued = today();
     return {
@@ -179,7 +176,7 @@ export const defaults = query({
 export const create = mutation({
   args: { ...fields, photoId: v.optional(v.id("_storage")) },
   handler: async (ctx, args) => {
-    const me = await requireRole(ctx, ["admin"]);
+    const me = await requireAdmin(ctx);
     const data = clean(args);
     const staffNo = args.staffNo?.trim().toUpperCase() || (await nextStaffNo(ctx, data.issued.slice(0, 4)));
     if (!STAFF_NO.test(staffNo)) throw new ConvexError("Staff ID can use capital letters, numbers and dashes.");
@@ -206,7 +203,7 @@ export const update = mutation({
     photoId: v.optional(v.union(v.id("_storage"), v.null())),
   },
   handler: async (ctx, { id, photoId, ...args }) => {
-    const me = await requireRole(ctx, ["admin"]);
+    const me = await requireAdmin(ctx);
     const s = await staffOrThrow(ctx, id);
     const data = clean(args);
     const staffNo = args.staffNo?.trim().toUpperCase() || s.staffNo;
@@ -225,7 +222,7 @@ export const update = mutation({
 export const setStatus = mutation({
   args: { id: v.id("staff"), status: vStatus, reason: v.optional(v.string()) },
   handler: async (ctx, { id, status, reason }) => {
-    const me = await requireRole(ctx, ["admin"]);
+    const me = await requireAdmin(ctx);
     await staffOrThrow(ctx, id);
     await ctx.db.patch("staff", id, {
       status,
@@ -240,7 +237,7 @@ export const setStatus = mutation({
 export const reissue = mutation({
   args: { id: v.id("staff"), reason: v.optional(v.string()) },
   handler: async (ctx, { id, reason }) => {
-    const me = await requireRole(ctx, ["admin"]);
+    const me = await requireAdmin(ctx);
     const s = await staffOrThrow(ctx, id);
     const settings = await getSettingsDoc(ctx);
     await ctx.db.insert("retiredTokens", { token: s.token, staffId: id, version: s.version });
@@ -261,7 +258,7 @@ export const reissue = mutation({
 export const remove = mutation({
   args: { id: v.id("staff") },
   handler: async (ctx, { id }) => {
-    const me = await requireRole(ctx, ["admin"]);
+    const me = await requireAdmin(ctx);
     const s = await staffOrThrow(ctx, id);
     if (s.photoId) await ctx.storage.delete(s.photoId);
     const retired = await ctx.db.query("retiredTokens").withIndex("by_staff", (q) => q.eq("staffId", id)).collect();

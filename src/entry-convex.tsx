@@ -12,7 +12,7 @@ import { Check } from "./views/Verify";
 import { SignIn } from "./views/SignIn";
 import { Loading } from "./components/ui";
 
-const GUEST: Me = { id: "", role: "pending", username: "" };
+const GUEST: Me = { id: "", signedIn: false };
 
 function Gate({ backend }: { backend: Backend }) {
   const route = useRoute();
@@ -29,8 +29,8 @@ function Gate({ backend }: { backend: Backend }) {
     return () => { live = false; off(); };
   }, [backend, isLoading, isAuthenticated]);
 
-  // The QR link opens for anyone: guards and the public don't need an account.
-  if (route.name === "check" && (!isAuthenticated || me?.role === "pending")) {
+  // The QR link opens for anyone: guards and the public don't need to sign in.
+  if (route.name === "check" && (!isAuthenticated || me === null)) {
     return (
       <AppProvider backend={backend} me={me ?? GUEST}>
         <Bare><Check token={route.token} /></Bare>
@@ -39,17 +39,6 @@ function Gate({ backend }: { backend: Backend }) {
   }
   if (isLoading || (isAuthenticated && me === undefined)) return <Bare><Loading /></Bare>;
   if (!isAuthenticated || !me) return <Bare><SignIn /></Bare>;
-  if (me.role === "pending") {
-    return (
-      <Bare>
-        <section className="panel narrow">
-          <h1>Waiting for approval</h1>
-          <p>You're signed in as <b>{me.username || "a new user"}</b>. An admin needs to give your account access in Settings before you can use the app.</p>
-          <button className="btn ghost" onClick={() => void signOut()}>Sign out</button>
-        </section>
-      </Bare>
-    );
-  }
   return (
     <AppProvider backend={backend} me={me} signOut={() => void signOut()}>
       <Root />

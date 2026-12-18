@@ -1,9 +1,8 @@
 import { useEffect, useState } from "react";
 import { useApp, useData } from "../app";
-import { errorText, type Role, type Settings as S, type Staff } from "../backend/types";
+import { errorText, type Settings as S, type Staff } from "../backend/types";
 import { ErrorNote, Icon, IdCard, Loading } from "../components/ui";
 import { DESIGNS } from "../lib/exportCard";
-import { fmtTime } from "../lib/dates";
 import { resetDemo } from "../backend/demo";
 import { canInstall, install, onInstallChange } from "../lib/install";
 
@@ -14,21 +13,17 @@ const SAMPLE: Staff = {
   statusReason: "", result: "valid", token: "0".repeat(32), version: 1, createdAt: 0, updatedAt: 0,
 };
 
-const ROLE_LABEL: Record<Role, string> = { admin: "Admin", verifier: "Verifier", pending: "Waiting for approval" };
-
 export function Settings() {
-  const { backend, me, signOut, toast, confirm } = useApp();
-  const isAdmin = me.role === "admin";
+  const { backend, signOut, toast, confirm } = useApp();
   return (
     <>
       <h1>Settings</h1>
       <div className="cols" style={{ marginTop: 18 }}>
-        {isAdmin && <CardSettings />}
+        <CardSettings />
         <section className="panel">
           <h2>Your account</h2>
           <dl className="facts">
-            <dt>Signed in as</dt><dd>{me.username}</dd>
-            <dt>Role</dt><dd>{ROLE_LABEL[me.role]}</dd>
+            <dt>Signed in as</dt><dd>Admin</dd>
           </dl>
           <InstallApp />
           <div className="row" style={{ marginTop: 16 }}>
@@ -41,7 +36,6 @@ export function Settings() {
             )}
           </div>
         </section>
-        {isAdmin && <Users />}
       </div>
     </>
   );
@@ -97,40 +91,6 @@ function CardSettings() {
       {err && <ErrorNote text={err} />}
       <button className="btn" style={{ marginTop: 16 }} disabled={busy}>{busy ? "Saving…" : "Save settings"}</button>
     </form>
-  );
-}
-
-function Users() {
-  const { backend, me, toast } = useApp();
-  const { data, error } = useData(() => backend.listUsers(), []);
-  return (
-    <section className="panel">
-      <h2>People who can sign in</h2>
-      <p className="muted small" style={{ margin: "6px 0 0" }}>
-        New accounts wait for approval. Admins manage staff and cards; verifiers can only check cards and view staff.
-      </p>
-      {backend.mode === "demo" && <p className="note">Accounts and roles work once the app is connected to Convex.</p>}
-      {error && <ErrorNote text={error} />}
-      <ul className="list">
-        {(data ?? []).map((u) => (
-          <li key={u.id}>
-            <div className="grow">
-              <b>{u.username}{u.id === me.id && " (you)"}</b>
-              <span className="muted small">Joined {fmtTime(u.createdAt)}</span>
-            </div>
-            <select aria-label={`Role for ${u.username}`} value={u.role} disabled={backend.mode === "demo" || u.id === me.id}
-              onChange={async (e) => {
-                try { await backend.setRole(u.id, e.target.value as Role); toast("Role updated"); }
-                catch (x) { toast(errorText(x)); }
-              }}>
-              <option value="admin">Admin</option>
-              <option value="verifier">Verifier</option>
-              <option value="pending">No access</option>
-            </select>
-          </li>
-        ))}
-      </ul>
-    </section>
   );
 }
 

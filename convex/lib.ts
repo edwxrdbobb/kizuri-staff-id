@@ -3,7 +3,6 @@ import { getAuthUserId } from "@convex-dev/auth/server";
 import type { QueryCtx, MutationCtx } from "./_generated/server";
 import type { Doc, Id } from "./_generated/dataModel";
 
-export type Role = Doc<"users">["role"];
 export type Result = Doc<"verifications">["result"];
 
 /** The signed-in user, or null. */
@@ -13,13 +12,10 @@ export async function currentUser(ctx: QueryCtx) {
   return await ctx.db.get("users", userId);
 }
 
-/** Throw unless the caller is signed in with one of `roles`. */
-export async function requireRole(ctx: QueryCtx, roles: Role[]) {
+/** Throw unless the caller is signed in. Everyone who can sign in is an admin. */
+export async function requireAdmin(ctx: QueryCtx) {
   const user = await currentUser(ctx);
   if (user === null) throw new ConvexError("Please sign in.");
-  if (!roles.includes(user.role)) {
-    throw new ConvexError("Your account doesn't have access to this.");
-  }
   return user;
 }
 

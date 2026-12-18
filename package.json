@@ -15,7 +15,7 @@
   },
   "dependencies": {
     "@auth/core": "^0.37.0",
-    "@convex-dev/auth": "^2.1.0",
+    "@convex-dev/auth": "2.1.0",
     "convex": "^1.52.0",
     "jsqr": "^1.4.0",
     "qrcode-generator": "^2.0.4",
