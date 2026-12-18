@@ -28,13 +28,6 @@ export default defineSchema({
     role: v.literal("admin"),
   }),
 
-  // Failed sign-in attempts in the current window (one row, key "admin").
-  signInThrottle: defineTable({
-    key: v.literal("admin"),
-    windowStart: v.number(),
-    failures: v.number(),
-  }).index("by_key", ["key"]),
-
   staff: defineTable({
     staffNo: v.string(), // e.g. KZ-2026-0001
     name: v.string(),

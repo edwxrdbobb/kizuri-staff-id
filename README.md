@@ -29,7 +29,7 @@ Built with **React + Vite** and **Convex** (database, file storage, auth). It's 
 - The server decides every check from the database's **current** status. A revoked, suspended, expired or reissued card shows **NOT VALID** even though the printed QR still scans.
 - Anyone can open a QR link, but the public page shows only the photo, name, job title and department. Signed-in admins also see the staff ID, dates and status reason.
 - Every check is logged in `verifications`, and every admin action in `audit`.
-- **Sign-in:** there are no accounts. Every admin signs in with the same password, set as `ADMIN_PASSWORD` on the Convex deployment (at least 8 characters). Changing it changes the password for the next sign-in; sessions already open stay open until they expire. After 10 wrong passwords in 15 minutes, sign-in pauses for everyone until the 15 minutes are up.
+- **Sign-in:** there are no accounts. Every admin signs in with the same password, set as `ADMIN_PASSWORD` on the Convex deployment (at least 8 characters). Changing it changes the password for the next sign-in; sessions already open stay open until they expire.
 - Sessions last at most 12 hours and end after 2 hours of inactivity (see `convex/auth.ts`).
 
 ---

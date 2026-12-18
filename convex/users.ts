@@ -20,10 +20,6 @@ export const createUser = internalMutation({
   },
 });
 
-// Brute-force protection: at most MAX_FAILURES wrong passwords per window,
-// counted for everyone together (there is only one password).
-const MAX_FAILURES = 10;
-const WINDOW_MS = 15 * 60 * 1000;
 const MIN_PASSWORD_LENGTH = 8;
 const MAX_INPUT_LENGTH = 1024;
 
@@ -40,10 +36,9 @@ async function sameSecret(a: string, b: string): Promise<boolean> {
 }
 
 /**
- * Check a sign-in password against ADMIN_PASSWORD, with a rate limit on
- * failures. Wrong passwords are returned, not thrown, so the failure count
- * is saved. On success, returns the shared user's id (null before the first
- * sign-in, when Convex Auth creates it through `createUser`).
+ * Check a sign-in password against ADMIN_PASSWORD. On success, returns the
+ * shared user's id (null before the first sign-in, when Convex Auth creates
+ * it through `createUser`).
  */
 export const checkPassword = internalMutation({
   args: { password: v.string() },
@@ -59,33 +54,9 @@ export const checkPassword = internalMutation({
       );
     }
 
-    const now = Date.now();
-    const throttle = await ctx.db
-      .query("signInThrottle")
-      .withIndex("by_key", (q) => q.eq("key", "admin"))
-      .unique();
-    const inWindow = throttle !== null && now - throttle.windowStart < WINDOW_MS;
-    if (inWindow && throttle.failures >= MAX_FAILURES) {
-      const minutes = Math.max(1, Math.ceil((throttle.windowStart + WINDOW_MS - now) / 60000));
-      throw new ConvexError(
-        `Too many attempts, try again in ${minutes} minute${minutes === 1 ? "" : "s"}.`,
-      );
-    }
-
     const ok = password.length <= MAX_INPUT_LENGTH && (await sameSecret(password, expected));
-    if (!ok) {
-      if (throttle === null) {
-        await ctx.db.insert("signInThrottle", { key: "admin", windowStart: now, failures: 1 });
-      } else if (inWindow) {
-        await ctx.db.patch("signInThrottle", throttle._id, { failures: throttle.failures + 1 });
-      } else {
-        await ctx.db.patch("signInThrottle", throttle._id, { windowStart: now, failures: 1 });
-      }
-      return { ok: false as const, message: "Wrong password." };
-    }
+    if (!ok) return { ok: false as const, message: "Wrong password." };
 
-    // A success doesn't reset the count: that would hand a guesser a fresh
-    // allowance every time an admin signs in.
     const user = await sharedUser(ctx);
     return { ok: true as const, userId: user?._id ?? null };
   },
